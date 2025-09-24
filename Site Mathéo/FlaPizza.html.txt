@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flappy Pizza</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #87CEEB;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background: #70c5ce;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Charger l'image de la pizza
+    const pizzaImg = new Image();
+    pizzaImg.src = "https://i.imgur.com/6oKjzZv.png"; // URL d'une pizza transparente
+
+    // Variables du jeu
+    let pizza = {
+      x: 50,
+      y: 150,
+      width: 40,
+      height: 40,
+      gravity: 0.6,
+      lift: -10,
+      velocity: 0
+    };
+
+    let pipes = [];
+    let frame = 0;
+    let score = 0;
+    let gameOver = false;
+
+    function drawPizza() {
+      ctx.drawImage(pizzaImg, pizza.x, pizza.y, pizza.width, pizza.height);
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = "#228B22";
+      pipes.forEach(pipe => {
+        ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+        ctx.fillRect(pipe.x, pipe.bottom, pipe.width, canvas.height - pipe.bottom);
+      });
+    }
+
+    function updatePipes() {
+      if (frame % 100 === 0) {
+        let top = Math.floor(Math.random() * 200) + 50;
+        let gap = 120;
+        pipes.push({
+          x: canvas.width,
+          width: 50,
+          top: top,
+          bottom: top + gap
+        });
+      }
+
+      pipes.forEach(pipe => {
+        pipe.x -= 2;
+      });
+
+      // Enlever les tuyaux hors de l'écran
+      pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
+    }
+
+    function checkCollision() {
+      pipes.forEach(pipe => {
+        if (
+          pizza.x < pipe.x + pipe.width &&
+          pizza.x + pizza.width > pipe.x &&
+          (pizza.y < pipe.top || pizza.y + pizza.height > pipe.bottom)
+        ) {
+          gameOver = true;
+        }
+      });
+
+      if (pizza.y + pizza.height > canvas.height || pizza.y < 0) {
+        gameOver = true;
+      }
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "white";
+      ctx.font = "24px Arial";
+      ctx.fillText("Score : " + score, 10, 30);
+    }
+
+    function updateGame() {
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "white";
+        ctx.font = "36px Arial";
+        ctx.fillText("Game Over", 100, canvas.height / 2 - 20);
+        ctx.font = "24px Arial";
+        ctx.fillText("Score : " + score, 150, canvas.height / 2 + 20);
+        ctx.fillText("Appuie pour recommencer", 80, canvas.height / 2 + 60);
+        return;
+      }
+
+      // Fond
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Mise à jour de la pizza
+      pizza.velocity += pizza.gravity;
+      pizza.y += pizza.velocity;
+
+      drawPizza();
+
+      // Mise à jour des tuyaux
+      updatePipes();
+      drawPipes();
+
+      // Vérification collisions
+      checkCollision();
+
+      // Score
+      if (frame % 100 === 0) {
+        score++;
+      }
+      drawScore();
+
+      frame++;
+      requestAnimationFrame(updateGame);
+    }
+
+    function resetGame() {
+      pizza.y = 150;
+      pizza.velocity = 0;
+      pipes = [];
+      score = 0;
+      frame = 0;
+      gameOver = false;
+      updateGame();
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        if (gameOver) {
+          resetGame();
+        } else {
+          pizza.velocity = pizza.lift;
+        }
+      }
+    });
+
+    pizzaImg.onload = () => {
+      updateGame();
+    };
+  </script>
+</body>
+</html>
